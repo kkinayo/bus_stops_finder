@@ -2,16 +2,21 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
-  <title>Автобусные остановки города Тулы</title>
+  <title>Остановки общественного транспорта — Санкт-Петербург</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
-  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster/dist/MarkerCluster.css"/>
-  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster/dist/MarkerCluster.Default.css"/>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css"/>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css"/>
 
   <style>
     body, html { margin: 0; padding: 0; }
     #map { height: 100vh; width: 100%; }
+    .info { background: rgba(255,255,255,.95); padding: 10px 12px; border-radius: 8px;
+            box-shadow: 0 1px 6px rgba(0,0,0,.25); font: 13px/1.45 system-ui, sans-serif; max-width: 260px; }
+    .info h3 { margin: 0 0 6px; font-size: 15px; }
+    .info .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
+    .info .hint { margin-top: 6px; color: #555; }
   </style>
 </head>
 <body>
@@ -19,7 +24,7 @@
 <div id="map"></div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="https://unpkg.com/leaflet.markercluster/dist/leaflet.markercluster.js"></script>
+<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
 
 <script>
   const map = L.map('map').setView([59.9336, 30.3429], 12);
@@ -27,6 +32,20 @@
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
     attribution: '© OpenStreetMap'
   }).addTo(map);
+
+  const info = L.control({ position: 'topright' });
+  info.onAdd = () => {
+    const div = L.DomUtil.create('div', 'info');
+    div.innerHTML = `
+      <h3>Остановки Санкт-Петербурга</h3>
+      Данные OpenStreetMap, точек: <b id="stops-count">…</b><br>
+      <span class="dot" style="background:blue"></span>Автобусная остановка<br>
+      <span class="dot" style="background:green"></span>Платформа<br>
+      <span class="dot" style="background:gray"></span>Тип не указан
+      <div class="hint">Кликните по карте, чтобы найти ближайшую остановку</div>`;
+    return div;
+  };
+  info.addTo(map);
 
   let stops = [];
   let userMarker = null;
@@ -85,6 +104,7 @@
       cluster.addLayer(layer);
       map.addLayer(cluster);
       map.fitBounds(cluster.getBounds());
+      document.getElementById('stops-count').textContent = stops.length.toLocaleString('ru-RU');
     });
 
   map.on('click', e => {

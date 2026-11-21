@@ -1,112 +1,57 @@
-# Анализ транспортной доступности автобусных остановок
+# Bus Stops Finder
 
-Геоинформационное веб-приложение для анализа транспортной доступности автобусных остановок города на основе открытых геоданных OpenStreetMap.
+Interactive map of public transport stops in Saint Petersburg, built from OpenStreetMap data. Click anywhere on the map to find the nearest stop and the distance to it.
 
-Проект позволяет отобразить остановки общественного транспорта на интерактивной карте, выбрать произвольную точку и определить ближайшую остановку с вычислением расстояния до неё.
+**Live demo:** https://kkinayo.github.io/bus_stops_finder/
 
----
+![Map with clustered stops and the nearest-stop popup](docs/screenshot.png)
 
-## Функциональные возможности
+## How it works
 
-- автоматическое получение автобусных остановок из OpenStreetMap
-- предобработка и анализ геоданных
-- интерактивная веб-карта
-- кластеризация остановок
-- определение типа остановки
-- выбор произвольной точки пользователем
-- вычисление расстояния до ближайшей остановки
-- визуализация линии до ближайшей остановки
+```
+OpenStreetMap ──Overpass API──▶ download_stops.py ──▶ data/stops.geojson
+                                                          │
+                                   preprocess.py ◀────────┘
+                                         │
+                                         ▼
+                             data/stops_processed.geojson ──▶ web/index.html (Leaflet)
+```
 
----
+1. **Extract** — `download_stops.py` queries the Overpass API for nodes tagged `highway=bus_stop`, `public_transport=platform` and `public_transport=stop_position` inside the city bounding box and saves them as GeoJSON (about 10K points).
+2. **Transform** — `preprocess.py` classifies each stop (bus stop / platform / unknown), flags stops without a name and prints summary statistics.
+3. **Visualize** — `web/index.html` loads the processed GeoJSON into Leaflet, clusters the markers and finds the nearest stop to a clicked point with the haversine formula.
 
-## Архитектура проекта
+## Stack
 
-Проект реализован с разделением этапов получения, обработки и визуализации геоданных.
-OpenStreetMap
-↓
-Overpass API
-↓
-stops.geojson
-↓
-preprocess.py
-↓
-stops_processed.geojson
-↓
-Веб-интерфейс (Leaflet)
+Python (requests, json) · GeoJSON · OpenStreetMap / Overpass API · JavaScript · Leaflet · Leaflet.markercluster
 
----
+## Run locally
 
-## Источник данных
+```bash
+pip install -r requirements.txt
+python download_stops.py      # fetch stops from OpenStreetMap
+python preprocess.py          # classify and save processed GeoJSON
+python -m http.server 8000    # then open http://localhost:8000/web/
+```
 
-- **OpenStreetMap** — открытая база геоданных
-- **Overpass API** — инструмент выборки объектов из OSM
+### Another city
 
-Используемые теги:
-- `highway=bus_stop`
-- `public_transport=platform`
-- `public_transport=stop_position`
+Change the bounding box `(min_lat, min_lon, max_lat, max_lon)` in the Overpass query in `download_stops.py`, run both scripts again, and change the map centre in `L.map('map').setView(...)` in `web/index.html`.
+
+## Ideas for next steps
+
+- Load the stops into PostgreSQL + PostGIS and answer nearest-stop queries with a spatial index instead of a linear scan in the browser.
+- Add coverage analysis: share of residential buildings within 300 / 500 m of a stop.
+- Keep transport mode tags (tram, trolleybus) during extraction to colour stops by mode.
 
 ---
 
-## Используемый стек технологий
+## По-русски
 
-### Получение и обработка данных
-- Python 3
-- requests
-- json
+Интерактивная карта остановок общественного транспорта Санкт-Петербурга по данным OpenStreetMap. Клик по карте показывает ближайшую остановку и расстояние до неё.
 
-### Визуализация
-- HTML
-- CSS
-- JavaScript
-- Leaflet
-- Leaflet.markercluster
+- `download_stops.py` — выгрузка остановок через Overpass API в GeoJSON;
+- `preprocess.py` — классификация остановок и статистика;
+- `web/index.html` — карта на Leaflet с кластеризацией и поиском ближайшей остановки (формула гаверсинуса).
 
-### Геоинформационные технологии
-- OpenStreetMap
-- Overpass API
-- GeoJSON
-
----
-
-## Установка и запуск
-
-### 1. Установка зависимостей
-pip install requests
-### 2. Получение геоданных
-python download_stops.py
-### 3. Предобработка данных
-python preprocess.py
-### 4. Запуск веб-приложения
-python -m http.server 8000
-### 5. Открыть в браузере
-http://localhost:8000/web/index.html
-
----
-
-## 🌆 Изменение города (настройка координат)
-
-Проект поддерживает анализ остановок **любого города**.  
-Для этого необходимо изменить координаты города **в двух местах**, так как они отвечают за разные этапы работы системы.
-
----
-
-### 1️⃣ Координаты для получения данных (bbox)
-
-Файл: `download_stops.py`
-
-Здесь задаётся **прямоугольник (bounding box)**, внутри которого Overpass API выбирает остановки.
-
-Формат координат: (min_lat, min_lon, max_lat, max_lon)
-
-После изменения bbox **обязательно** повторно запустить:
-`python download_stops.py`
-`python preprocess.py`
-
-Примеры bbox для городов (`download_stops.py`)
-Москва: node["highway"="bus_stop"](55.55, 37.35, 55.95, 37.90);
-Санкт-Петербург: node["highway"="bus_stop"](59.83, 30.12, 60.06, 30.47);
-
-Примеры центров карты для городов (`index.html`)
-Москва: L.map('map').setView([55.7558, 37.6173], 12);
-Санкт-Петербург: L.map('map').setView([59.9386, 30.3141], 12);
+Запуск — см. раздел **Run locally** выше. Демо: https://kkinayo.github.io/bus_stops_finder/
